@@ -37,14 +37,6 @@ public class LifestealEvents {
             HeartManager.updateHealthAttribute(handler.getPlayer());
         });
 
-        ServerPlayerEvents.ALLOW_DEATH.register((player, damageSource, damageAmount) -> {
-            if (LifestealConfigManager.getInstance().totemDisabled) {
-                player.sendSystemMessage(Component.literal(LifestealConfig.messagePrefix + "§cTotem of Undying is disabled on this server!"));
-                return true;
-            }
-            return true;
-        });
-        
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
             HeartManager.updateHealthAttribute(newPlayer);
             newPlayer.setHealth(newPlayer.getMaxHealth());
@@ -72,20 +64,18 @@ public class LifestealEvents {
                 double currentHealth = HeartManager.getMaxHealth(serverVictim);
                 double newHealth = currentHealth - HeartManager.HEART_STEAL_AMOUNT;
                 
-                if (newHealth <= 0.0) {
-                    HeartManager.setMaxHealth(serverVictim, HeartManager.MIN_MAX_HEALTH);
-                    
-                    if (serverKiller != null && serverVictim != serverKiller) {
-                        handleKillerReward(serverVictim, serverKiller);
-                    }
-                    
+                boolean eliminated = newHealth <= 0.0;
+                HeartManager.setMaxHealth(serverVictim, eliminated ? HeartManager.MIN_MAX_HEALTH : newHealth);
+
+                if (serverKiller != null && serverVictim != serverKiller) {
+                    handleKillerReward(serverVictim, serverKiller);
+                } else if (serverKiller == null) {
+                    // Natural death with no killer: the lost heart drops where the player died.
+                    HeartDropHandler.tryDropHeart(serverVictim, null);
+                }
+
+                if (eliminated) {
                     eliminatePlayer(serverVictim);
-                } else {
-                    HeartManager.setMaxHealth(serverVictim, newHealth);
-                    
-                    if (serverKiller != null && serverVictim != serverKiller) {
-                        handleKillerReward(serverVictim, serverKiller);
-                    }
                 }
             }
         });

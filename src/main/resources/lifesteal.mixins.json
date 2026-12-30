@@ -16,9 +16,8 @@
 		"EnderPearlMixin",
 		"ResultSlotMixin",
 		"TotemDisableMixin",
-		"CraftingMenuMixin",
-		"GuiInventoryGuardMixin",
-		"PlayerActionGuardMixin"
+		"EnderChestMixin",
+		"CraftingMenuMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
