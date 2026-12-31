@@ -1,22 +1,28 @@
 package com.drypted.lifesteal.event;
 
-import com.drypted.lifesteal.Lifesteal;
 import com.drypted.lifesteal.api.HeartManager;
+import com.drypted.lifesteal.compat.Compat;
 import com.drypted.lifesteal.config.LifestealConfig;
 import com.drypted.lifesteal.config.LifestealConfigManager;
 import com.drypted.lifesteal.item.HeartDropHandler;
 import com.mojang.authlib.GameProfile;
 
+//? if >=26.1 {
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
+//?} else {
+/*import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
+*///?}
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.players.NameAndId;
 import net.minecraft.server.players.UserBanListEntry;
 import net.minecraft.world.level.GameType;
+//? if >=1.21.9 {
+import net.minecraft.server.players.NameAndId;
+//?}
 
 import java.util.Date;
 
@@ -42,17 +48,15 @@ public class LifestealEvents {
             newPlayer.setHealth(newPlayer.getMaxHealth());
         });
 
-        ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) -> {
-            Double oldHealth = oldPlayer.getAttached(Lifesteal.LIFESTEAL_MAX_HEALTH);
-            if (oldHealth != null) {
-                newPlayer.setAttached(Lifesteal.LIFESTEAL_MAX_HEALTH, oldHealth);
-            }
-            HeartManager.updateHealthAttribute(newPlayer);
-        });
-
+        //? if >=26.1 {
         ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) -> {
             HeartManager.updateHealthAttribute(player);
         });
+        //?} else {
+        /*ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) -> {
+            HeartManager.updateHealthAttribute(player);
+        });
+        *///?}
 
         ServerLivingEntityEvents.AFTER_DEATH.register((victim, source) -> {
             if (!(victim instanceof ServerPlayer serverVictim)) return;
@@ -88,7 +92,8 @@ public class LifestealEvents {
         }
         if (LifestealConfig.banOnZeroHearts) {
             GameProfile profile = player.getGameProfile();
-            NameAndId user = new NameAndId(profile.id(), profile.name());
+            //? if >=1.21.9 {
+            NameAndId user = new NameAndId(Compat.profileId(profile), Compat.profileName(profile));
             UserBanListEntry banEntry = new UserBanListEntry(
                     user,
                     new Date(),
@@ -96,11 +101,20 @@ public class LifestealEvents {
                     null,
                     "You ran out of hearts! Wait to be revived."
             );
+            //?} else {
+            /*UserBanListEntry banEntry = new UserBanListEntry(
+                    profile,
+                    new Date(),
+                    "LifestealMod",
+                    null,
+                    "You ran out of hearts! Wait to be revived."
+            );
+            *///?}
             player.level().getServer().getPlayerList().getBans().add(banEntry);
             player.connection.disconnect(Component.literal("§cYou ran out of hearts and have been eliminated!"));
         } else {
             player.setGameMode(GameType.SPECTATOR);
-            player.sendOverlayMessage(Component.literal("§cYou ran out of hearts! You are now a spectator until revived."));
+            Compat.sendOverlay(player, Component.literal("§cYou ran out of hearts! You are now a spectator until revived."));
         }
     }
 }

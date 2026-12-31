@@ -1,5 +1,6 @@
 package com.drypted.lifesteal.mixin;
 
+import com.drypted.lifesteal.compat.Compat;
 import com.drypted.lifesteal.config.LifestealConfig;
 import com.drypted.lifesteal.config.LifestealConfigManager;
 import com.drypted.lifesteal.gui.LifestealSettingsGUI;
@@ -27,7 +28,7 @@ public class LifestealSettingsGUIMixin {
         if (chestMenu.getContainer() instanceof LifestealSettingsGUI.MainMenuContainer) {
             ci.cancel();
             chestMenu.setCarried(ItemStack.EMPTY);
-            int slot = packet.slotNum();
+            int slot = Compat.slotNum(packet);
             if (slot == 10) {
                 LifestealSettingsGUI.openMaceSettings(this.player);
             } else if (slot == 12) {
@@ -45,7 +46,7 @@ public class LifestealSettingsGUIMixin {
         if (chestMenu.getContainer() instanceof LifestealSettingsGUI.MaceSettingsContainer) {
             ci.cancel();
             chestMenu.setCarried(ItemStack.EMPTY);
-            int slot = packet.slotNum();
+            int slot = Compat.slotNum(packet);
 
             if (slot == 10) {
                 toggleValue("maceCraftingEnabled");
@@ -76,7 +77,7 @@ public class LifestealSettingsGUIMixin {
         if (chestMenu.getContainer() instanceof LifestealSettingsGUI.HeartSettingsContainer) {
             ci.cancel();
             chestMenu.setCarried(ItemStack.EMPTY);
-            int slot = packet.slotNum();
+            int slot = Compat.slotNum(packet);
 
             if (slot == 10) {
                 toggleValue("heartRecipeEnabled");
@@ -107,7 +108,7 @@ public class LifestealSettingsGUIMixin {
         if (chestMenu.getContainer() instanceof LifestealSettingsGUI.BeaconSettingsContainer) {
             ci.cancel();
             chestMenu.setCarried(ItemStack.EMPTY);
-            int slot = packet.slotNum();
+            int slot = Compat.slotNum(packet);
 
             if (slot == 13) {
                 toggleValue("beaconRecipeEnabled");
@@ -123,7 +124,7 @@ public class LifestealSettingsGUIMixin {
         if (chestMenu.getContainer() instanceof LifestealSettingsGUI.MiscSettingsContainer) {
             ci.cancel();
             chestMenu.setCarried(ItemStack.EMPTY);
-            int slot = packet.slotNum();
+            int slot = Compat.slotNum(packet);
 
             if (slot == 10) {
                 toggleValue("totemDisabled");
@@ -151,7 +152,7 @@ public class LifestealSettingsGUIMixin {
         if (chestMenu.getContainer() instanceof LifestealSettingsGUI.DoubleAdjusterContainer adjContainer) {
             ci.cancel();
             chestMenu.setCarried(ItemStack.EMPTY);
-            int slot = packet.slotNum();
+            int slot = Compat.slotNum(packet);
             String field = adjContainer.getTargetField();
             double current = LifestealSettingsGUI.getCurrentFieldValueStatic(field);
             double min = (field.equals("maxHearts") ? 2.0 : 2.0);

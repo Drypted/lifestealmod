@@ -1,5 +1,6 @@
 package com.drypted.lifesteal.mixin;
 
+import com.drypted.lifesteal.compat.Compat;
 import com.drypted.lifesteal.config.LifestealConfig;
 import com.drypted.lifesteal.config.LifestealConfigManager;
 import com.drypted.lifesteal.gui.RecipeGUI;
@@ -30,7 +31,7 @@ public class RecipeGUIMixin {
             ci.cancel();
             chestMenu.setCarried(ItemStack.EMPTY);
 
-            int slot = packet.slotNum();
+            int slot = Compat.slotNum(packet);
             if (slot == RecipeGUI.HEART_BUTTON_SLOT) {
                 this.player.level().getServer().execute(() -> RecipeGUI.openRecipeEditor(this.player, "heart"));
             } else if (slot == RecipeGUI.BEACON_BUTTON_SLOT) {
@@ -49,7 +50,7 @@ public class RecipeGUIMixin {
             ci.cancel();
             chestMenu.setCarried(ItemStack.EMPTY);
 
-            int slot = packet.slotNum();
+            int slot = Compat.slotNum(packet);
 
             if (slot == RecipeGUI.SAVE_SLOT) {
                 saveRecipe(editor);

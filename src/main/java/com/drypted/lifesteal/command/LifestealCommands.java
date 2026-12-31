@@ -2,6 +2,7 @@ package com.drypted.lifesteal.command;
 
 import com.drypted.lifesteal.api.HeartManager;
 import com.drypted.lifesteal.api.ServerItemHelper;
+import com.drypted.lifesteal.compat.Compat;
 import com.drypted.lifesteal.config.LifestealConfig;
 import com.drypted.lifesteal.config.LifestealConfigManager;
 import com.drypted.lifesteal.gui.EnchantmentCapGUI;
@@ -9,9 +10,6 @@ import com.drypted.lifesteal.gui.LifestealSettingsGUI;
 import com.drypted.lifesteal.gui.RecipeGUI;
 import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.BoolArgumentType;
-import com.mojang.brigadier.arguments.DoubleArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -19,8 +17,6 @@ import net.minecraft.commands.arguments.GameProfileArgument;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.permissions.Permissions;
-import net.minecraft.server.players.NameAndId;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -43,7 +39,7 @@ public class LifestealCommands {
         for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack slot = inv.getItem(i);
 
-            if (!ItemStack.isSameItemSameComponents(slot, stackToRemove)) continue;
+            if (!Compat.sameItem(slot, stackToRemove)) continue;
 
             int remove = Math.min(slot.getCount(), remaining);
             slot.shrink(remove);
@@ -56,16 +52,16 @@ public class LifestealCommands {
     // --- /withdraw AMOUNT ---
     private static void registerWithdraw(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("withdraw")
-            .then(Commands.argument("amount", IntegerArgumentType.integer(1))
+            .then(Commands.argument("amount", Compat.integerArg(1))
                 .executes(context -> {
                     ServerPlayer player = context.getSource().getPlayerOrException();
-                    int amountToWithdraw = IntegerArgumentType.getInteger(context, "amount");
+                    int amountToWithdraw = Compat.getInt(context, "amount");
 
                     double healthCost = amountToWithdraw * 2.0;
                     double currentMax = HeartManager.getMaxHealth(player);
 
                     if (currentMax - healthCost < HeartManager.MIN_MAX_HEALTH) {
-                        player.sendOverlayMessage(
+                        Compat.sendOverlay(player, 
                             Component.literal("§cYou cannot withdraw your last heart!")
                         );
                         return 0;
@@ -77,7 +73,7 @@ public class LifestealCommands {
                     ItemStack test = hearts.copy();
 
                     if (!player.getInventory().add(test)) {
-                        player.sendOverlayMessage(
+                        Compat.sendOverlay(player, 
                             Component.literal("§cYour inventory is full.")
                         );
                         return 0;
@@ -93,7 +89,7 @@ public class LifestealCommands {
 
                     player.getInventory().add(hearts);
 
-                    player.sendOverlayMessage(
+                    Compat.sendOverlay(player, 
                         Component.literal("§aSuccessfully withdrew " + amountToWithdraw + " hearts.")
                     );
 
@@ -106,36 +102,44 @@ public class LifestealCommands {
     // --- /revive PLAYER ---
     private static void registerRevive(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("revive")
-            .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_OWNER))
+            .requires(Compat.adminPredicate())
             .then(Commands.argument("target", GameProfileArgument.gameProfile())
                 .executes(context -> {
                     CommandSourceStack source = context.getSource();
-                    Collection<NameAndId> profiles = GameProfileArgument.getGameProfiles(context, "target");
-
-                    for (NameAndId profile : profiles) {
-                        GameProfile gameProfile = new GameProfile(profile.id(), profile.name());
-                        boolean success = HeartManager.revivePlayer(source.getServer(), gameProfile);
-
-                        if (success) {
-                            source.sendSuccess(
-                                () -> Component.literal("§aSuccessfully revived " + profile.name()),
-                                true
-                            );
-                        } else {
-                            source.sendFailure(
-                                Component.literal("§cCould not revive " + profile.name() + " (Player may not be eliminated).")
-                            );
-                        }
+                    //? if >=1.21.9 {
+                    Collection<net.minecraft.server.players.NameAndId> profiles = GameProfileArgument.getGameProfiles(context, "target");
+                    for (net.minecraft.server.players.NameAndId profile : profiles) {
+                        reviveOne(source, new GameProfile(profile.id(), profile.name()));
                     }
+                    //?} else {
+                    /*Collection<GameProfile> profiles = GameProfileArgument.getGameProfiles(context, "target");
+                    for (GameProfile profile : profiles) {
+                        reviveOne(source, profile);
+                    }
+                    *///?}
                     return 1;
                 })
             )
         );
     }
 
+    private static void reviveOne(CommandSourceStack source, GameProfile gameProfile) {
+        boolean success = HeartManager.revivePlayer(source.getServer(), gameProfile);
+        if (success) {
+            source.sendSuccess(
+                () -> Component.literal("§aSuccessfully revived " + Compat.profileName(gameProfile)),
+                true
+            );
+        } else {
+            source.sendFailure(
+                Component.literal("§cCould not revive " + Compat.profileName(gameProfile) + " (Player may not be eliminated).")
+            );
+        }
+    }
+
     private static void registerLifestealBase(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("lifesteal")
-            .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_OWNER)) // Operator only
+            .requires(Compat.adminPredicate()) // Operator only
             
             // /lifesteal item
             .then(Commands.literal("item")
@@ -146,7 +150,7 @@ public class LifestealCommands {
                         if (!player.getInventory().add(beacon)) {
                             player.level().addFreshEntity(new ItemEntity(player.level(), player.getX(), player.getY(), player.getZ(), beacon));
                         }
-                        player.sendOverlayMessage(Component.literal("§aGranted Revive Beacon."));
+                        Compat.sendOverlay(player, Component.literal("§aGranted Revive Beacon."));
                         return 1;
                     })
                 )
@@ -157,7 +161,7 @@ public class LifestealCommands {
                         if (!player.getInventory().add(heart)) {
                             player.level().addFreshEntity(new ItemEntity(player.level(), player.getX(), player.getY(), player.getZ(), heart));
                         }
-                        player.sendOverlayMessage(Component.literal("§aGranted Heart."));
+                        Compat.sendOverlay(player, Component.literal("§aGranted Heart."));
                         return 1;
                     })
                 )
@@ -174,10 +178,10 @@ public class LifestealCommands {
             // /lifesteal set_hearts <player> <amount in hearts>
             .then(Commands.literal("set_hearts")
                 .then(Commands.argument("player", EntityArgument.player())
-                    .then(Commands.argument("amount", DoubleArgumentType.doubleArg(HeartManager.MIN_MAX_HEALTH / 2.0, 1024.0))
+                    .then(Commands.argument("amount", Compat.doubleArg(HeartManager.MIN_MAX_HEALTH / 2.0, 1024.0))
                         .executes(context -> {
                             ServerPlayer target = EntityArgument.getPlayer(context, "player");
-                            double requestedHearts = DoubleArgumentType.getDouble(context, "amount");
+                            double requestedHearts = Compat.getDouble(context, "amount");
                             double maxAllowedHearts = LifestealConfig.maxHearts / 2.0;
                             double finalHearts = Math.min(requestedHearts, maxAllowedHearts);
                             HeartManager.setMaxHealth(target, finalHearts * 2.0);
@@ -206,10 +210,10 @@ public class LifestealCommands {
             // /lifesteal give <player> <amount in hearts>
             .then(Commands.literal("give")
                 .then(Commands.argument("player", EntityArgument.player())
-                    .then(Commands.argument("amount", DoubleArgumentType.doubleArg(0.0))
+                    .then(Commands.argument("amount", Compat.doubleArg(0.0))
                         .executes(context -> {
                             ServerPlayer target = EntityArgument.getPlayer(context, "player");
-                            double heartsToAdd = DoubleArgumentType.getDouble(context, "amount");
+                            double heartsToAdd = Compat.getDouble(context, "amount");
                             double currentHP = HeartManager.getMaxHealth(target);
                             double newHP = currentHP + (heartsToAdd * 2.0);
                             double maxAllowedHP = LifestealConfig.maxHearts;
@@ -230,10 +234,10 @@ public class LifestealCommands {
             // /lifesteal take <player> <amount in hearts>
             .then(Commands.literal("take")
                 .then(Commands.argument("player", EntityArgument.player())
-                    .then(Commands.argument("amount", DoubleArgumentType.doubleArg(0.0))
+                    .then(Commands.argument("amount", Compat.doubleArg(0.0))
                         .executes(context -> {
                             ServerPlayer target = EntityArgument.getPlayer(context, "player");
-                            double heartsToTake = DoubleArgumentType.getDouble(context, "amount");
+                            double heartsToTake = Compat.getDouble(context, "amount");
                             double currentHP = HeartManager.getMaxHealth(target);
                             double newHP = currentHP - (heartsToTake * 2.0);
                             double minHP = HeartManager.MIN_MAX_HEALTH;
@@ -267,9 +271,9 @@ public class LifestealCommands {
                 })
                 // banOnZeroHearts
                 .then(Commands.literal("banOnZeroHearts")
-                    .then(Commands.argument("value", BoolArgumentType.bool())
+                    .then(Commands.argument("value", Compat.boolArg())
                         .executes(context -> {
-                            LifestealConfig.banOnZeroHearts = BoolArgumentType.getBool(context, "value");
+                            LifestealConfig.banOnZeroHearts = Compat.getBool(context, "value");
                             LifestealConfigManager.save(context.getSource().getServer());
                             context.getSource().sendSuccess(() -> Component.literal("§aConfig altered: banOnZeroHearts set to " + LifestealConfig.banOnZeroHearts), true);
                             return 1;
@@ -278,9 +282,9 @@ public class LifestealCommands {
                 )
                 // loseHeartsByNaturalCauses
                 .then(Commands.literal("loseHeartsByNaturalCauses")
-                    .then(Commands.argument("value", BoolArgumentType.bool())
+                    .then(Commands.argument("value", Compat.boolArg())
                         .executes(context -> {
-                            LifestealConfig.loseHeartsByNaturalCauses = BoolArgumentType.getBool(context, "value");
+                            LifestealConfig.loseHeartsByNaturalCauses = Compat.getBool(context, "value");
                             LifestealConfigManager.save(context.getSource().getServer());
                             context.getSource().sendSuccess(() -> Component.literal("§aConfig altered: loseHeartsByNaturalCauses set to " + LifestealConfig.loseHeartsByNaturalCauses), true);
                             return 1;
@@ -289,9 +293,9 @@ public class LifestealCommands {
                 )
                 // maxHearts (absolute limit)
                 .then(Commands.literal("maxHearts")
-                    .then(Commands.argument("value", DoubleArgumentType.doubleArg(2.0, 200.0))
+                    .then(Commands.argument("value", Compat.doubleArg(2.0, 200.0))
                         .executes(context -> {
-                            double hearts = DoubleArgumentType.getDouble(context, "value");
+                            double hearts = Compat.getDouble(context, "value");
                             LifestealConfig.maxHearts = hearts * 2.0;
                             LifestealConfigManager.save(context.getSource().getServer());
                             context.getSource().sendSuccess(() -> Component.literal("§aConfig saved: absolute max hearts = " + hearts + " hearts"), true);
@@ -301,9 +305,9 @@ public class LifestealCommands {
                 )
                 // maxHeartsToCraft (crafting limit)
                 .then(Commands.literal("maxHeartsToCraft")
-                    .then(Commands.argument("value", DoubleArgumentType.doubleArg(2.0, 20.0))
+                    .then(Commands.argument("value", Compat.doubleArg(2.0, 20.0))
                         .executes(context -> {
-                            double hearts = DoubleArgumentType.getDouble(context, "value");
+                            double hearts = Compat.getDouble(context, "value");
                             LifestealConfig.maxHeartsToCraft = hearts * 2.0;
                             LifestealConfigManager.save(context.getSource().getServer());
                             context.getSource().sendSuccess(() -> Component.literal("§aConfig saved: max hearts to craft = " + hearts + " hearts"), true);
@@ -313,9 +317,9 @@ public class LifestealCommands {
                 )
                 // reviveAtHearts
                 .then(Commands.literal("reviveAtHearts")
-                    .then(Commands.argument("value", DoubleArgumentType.doubleArg(2.0, 40.0))
+                    .then(Commands.argument("value", Compat.doubleArg(2.0, 40.0))
                         .executes(context -> {
-                            LifestealConfig.reviveAtHearts = DoubleArgumentType.getDouble(context, "value");
+                            LifestealConfig.reviveAtHearts = Compat.getDouble(context, "value");
                             LifestealConfigManager.save(context.getSource().getServer());
                             context.getSource().sendSuccess(() -> Component.literal("§aConfig altered: reviveAtHearts set to " + LifestealConfig.reviveAtHearts), true);
                             return 1;

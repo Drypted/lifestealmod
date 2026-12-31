@@ -1,10 +1,9 @@
 package com.drypted.lifesteal.mixin;
 
+import com.drypted.lifesteal.compat.Compat;
 import com.drypted.lifesteal.config.LifestealConfig;
 import com.drypted.lifesteal.config.LifestealConfigManager;
 import com.drypted.lifesteal.gui.EnchantmentCapGUI;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
 import net.minecraft.server.level.ServerPlayer;
@@ -30,7 +29,7 @@ public class EnchantmentCapGUIMixin {
             ci.cancel();
             chestMenu.setCarried(ItemStack.EMPTY);
 
-            int slot = packet.slotNum();
+            int slot = Compat.slotNum(packet);
             ItemStack clicked = container.getItem(slot);
 
             if (slot == 45) { EnchantmentCapGUI.changeLeftPage(this.player, -1, container); }
@@ -39,20 +38,14 @@ public class EnchantmentCapGUIMixin {
             else if (slot == 52) { EnchantmentCapGUI.changeRightPage(this.player, +1, container); }
             else if (slot == 53) { EnchantmentCapGUI.changeCategory(this.player, +1, container); } 
             
-            else if (!clicked.isEmpty() && (clicked.is(Items.ENCHANTED_BOOK) || clicked.has(DataComponents.STORED_ENCHANTMENTS))) {
-                var customData = clicked.get(DataComponents.CUSTOM_DATA);
-                if (customData != null) {
-                    CompoundTag tag = customData.copyTag();
-                    if (tag != null && tag.contains("enchant_id")) {
-                        String enchId = tag.getString("enchant_id").orElse("");
-                        if (!enchId.isEmpty()) {
-                            int currentCap = LifestealConfigManager.getInstance().enchantmentCaps.getOrDefault(enchId, 0);
-                            int maxPossible = EnchantmentCapGUI.getMaxPossibleLevel(this.player, enchId);
-                            this.player.level().getServer().execute(() ->
-                                EnchantmentCapGUI.openAdjuster(this.player, enchId, currentCap, maxPossible)
-                            );
-                        }
-                    }
+            else if (!clicked.isEmpty() && (clicked.is(Items.ENCHANTED_BOOK) || !Compat.getCustomString(clicked, "enchant_id").isEmpty())) {
+                String enchId = Compat.getCustomString(clicked, "enchant_id");
+                if (!enchId.isEmpty()) {
+                    int currentCap = LifestealConfigManager.getInstance().enchantmentCaps.getOrDefault(enchId, 0);
+                    int maxPossible = EnchantmentCapGUI.getMaxPossibleLevel(this.player, enchId);
+                    this.player.level().getServer().execute(() ->
+                        EnchantmentCapGUI.openAdjuster(this.player, enchId, currentCap, maxPossible)
+                    );
                 }
             }
 
@@ -64,7 +57,7 @@ public class EnchantmentCapGUIMixin {
             ci.cancel();
             chestMenu.setCarried(ItemStack.EMPTY);
 
-            int slot = packet.slotNum();
+            int slot = Compat.slotNum(packet);
             String enchId = adjuster.getEnchantmentId();
             int current = adjuster.getCurrentCap();
             int maxPossible = adjuster.getMaxPossible();

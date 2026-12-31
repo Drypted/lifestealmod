@@ -2,6 +2,7 @@ package com.drypted.lifesteal.mixin;
 
 import com.drypted.lifesteal.api.HeartManager;
 import com.drypted.lifesteal.api.ServerItemHelper;
+import com.drypted.lifesteal.compat.Compat;
 import com.drypted.lifesteal.config.LifestealConfig;
 import com.drypted.lifesteal.gui.ReviveGUI;
 import net.minecraft.network.chat.Component;
@@ -35,10 +36,10 @@ public class ItemUseMixin {
                 if (!serverPlayer.getAbilities().instabuild) {
                     heldItem.shrink(1);
                 }
-                serverPlayer.sendOverlayMessage(Component.literal("§aYou gained 1 heart! Now at " + (currentHearts + 1) + "/" + absoluteMaxHearts + " hearts."));
-                cir.setReturnValue(InteractionResult.SUCCESS_SERVER);
+                Compat.sendOverlay(serverPlayer, Component.literal("§aYou gained 1 heart! Now at " + (currentHearts + 1) + "/" + absoluteMaxHearts + " hearts."));
+                cir.setReturnValue(Compat.successServer());
             } else {
-                serverPlayer.sendOverlayMessage(Component.literal("§cYou are at the absolute maximum (" + absoluteMaxHearts + " hearts)!"));
+                Compat.sendOverlay(serverPlayer, Component.literal("§cYou are at the absolute maximum (" + absoluteMaxHearts + " hearts)!"));
                 cir.setReturnValue(InteractionResult.FAIL);
             }
             return;
@@ -46,7 +47,7 @@ public class ItemUseMixin {
 
         if (ServerItemHelper.isAuthenticBeacon(heldItem)) {
             ReviveGUI.open(serverPlayer);
-            cir.setReturnValue(InteractionResult.SUCCESS_SERVER);
+            cir.setReturnValue(Compat.successServer());
         }
     }
 }

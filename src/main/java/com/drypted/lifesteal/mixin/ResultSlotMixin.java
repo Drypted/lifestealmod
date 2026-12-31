@@ -1,11 +1,10 @@
 package com.drypted.lifesteal.mixin;
 
+import com.drypted.lifesteal.compat.Compat;
 import com.drypted.lifesteal.config.LifestealConfig;
 import com.drypted.lifesteal.config.LifestealConfigManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.ResultSlot;
@@ -21,30 +20,31 @@ public class ResultSlotMixin {
 
     @Inject(method = "onTake", at = @At("HEAD"), cancellable = true)
     private void lifesteal$onTake(Player player, ItemStack carried, CallbackInfo ci) {
+        //? if >=1.21 {
         if (!carried.is(Items.MACE)) return;
 
         if (player.level().isClientSide()) return;
 
-        if (!LifestealConfig.maceCraftingEnabled || LifestealConfig.maceCraftsRemaining <= 0) { //
-            String message = !LifestealConfig.maceCraftingEnabled ? 
+        if (!LifestealConfig.maceCraftingEnabled || LifestealConfig.maceCraftsRemaining <= 0) {
+            String message = !LifestealConfig.maceCraftingEnabled ?
                 "§cMace crafting is disabled!" : "§cAll the maces have been crafted!";
-            
-            player.sendSystemMessage(Component.literal(LifestealConfig.messagePrefix + message));
-            
+
+            Compat.sendSystem(player, Component.literal(LifestealConfig.messagePrefix + message));
+
             ci.cancel();
 
-            if (player.containerMenu instanceof CraftingMenu menu) { 
-                menu.slots.get(0).set(ItemStack.EMPTY); 
-                menu.broadcastChanges(); 
+            if (player.containerMenu instanceof CraftingMenu menu) {
+                menu.slots.get(0).set(ItemStack.EMPTY);
+                menu.broadcastChanges();
             }
             return;
         }
 
         LifestealConfig.maceCraftsRemaining--;
-        
+
         if (player.level() instanceof ServerLevel level) {
             LifestealConfigManager.save(level.getServer());
-            if (LifestealConfig.broadcastMaceCraft) { //
+            if (LifestealConfig.broadcastMaceCraft) {
                 level.getServer().getPlayerList().broadcastSystemMessage(
                     Component.literal("§a" + player.getName().getString() + " has crafted a Mace!"),
                     false
@@ -56,5 +56,6 @@ public class ResultSlotMixin {
             menu.slots.get(0).set(ItemStack.EMPTY);
             menu.broadcastChanges();
         }
+        //?}
     }
 }

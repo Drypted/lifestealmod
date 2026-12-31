@@ -1,8 +1,8 @@
 {
 	"schemaVersion": 1,
-	"id": "lifesteal",
+	"id": "${id}",
 	"version": "${version}",
-	"name": "Lifesteal",
+	"name": "${name}",
 	"description": "A Lifesteal mod identical to the orignal Lifesteal SMP.",
 	"authors": [
 		"Drypted"
@@ -22,9 +22,9 @@
 		"lifesteal.mixins.json"
 	],
 	"depends": {
-		"fabricloader": ">=0.19.3",
-		"minecraft": "~26.2",
-		"java": ">=25",
+		"fabricloader": ">=${loader}",
+		"minecraft": "${minecraft}",
+		"java": ">=${java}",
 		"fabric-api": "*"
 	}
 }

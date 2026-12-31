@@ -1,8 +1,8 @@
 package com.drypted.lifesteal.gui;
 
 import com.drypted.lifesteal.api.ServerItemHelper;
+import com.drypted.lifesteal.compat.Compat;
 import com.drypted.lifesteal.config.LifestealConfig;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
@@ -52,7 +52,7 @@ public class RecipeGUI {
 
     public static void openMainMenu(ServerPlayer player) {
         MainMenuContainer container = new MainMenuContainer();
-        for (int i = 0; i < 27; i++) container.setItem(i, createNamed(Items.STAINED_GLASS_PANE.gray(), " "));
+        for (int i = 0; i < 27; i++) container.setItem(i, createNamed(Compat.grayGlass(), " "));
 
         container.setItem(HEART_BUTTON_SLOT, withName(ServerItemHelper.createHeart(), "§cConfigure Heart Recipe"));
         container.setItem(BEACON_BUTTON_SLOT, withName(ServerItemHelper.createReviveBeacon(), "§bConfigure Revive Beacon Recipe"));
@@ -67,7 +67,7 @@ public class RecipeGUI {
         EditorContainer container = new EditorContainer(target);
         ItemStack[] currentMatrix = target.equals("heart") ? LifestealConfig.heartRecipeMatrix : LifestealConfig.beaconRecipeMatrix;
 
-        for (int i = 0; i < CONTAINER_SIZE; i++) container.setItem(i, createNamed(Items.STAINED_GLASS_PANE.gray(), " "));
+        for (int i = 0; i < CONTAINER_SIZE; i++) container.setItem(i, createNamed(Compat.grayGlass(), " "));
 
         for (int i = 0; i < 9; i++) {
             ItemStack cell = currentMatrix[i];
@@ -91,7 +91,7 @@ public class RecipeGUI {
     public static void updateBrush(EditorContainer container) {
         ItemStack selected = container.getSelected();
         if (selected.isEmpty()) {
-            container.setItem(BRUSH_SLOT, createNamed(Items.STAINED_GLASS_PANE.lightGray(),
+            container.setItem(BRUSH_SLOT, createNamed(Compat.lightGrayGlass(),
                     "§7Selected: none §8(click an item in your inventory)"));
         } else {
             container.setItem(BRUSH_SLOT, withName(selected.copyWithCount(1), "§aSelected ingredient"));
@@ -100,12 +100,12 @@ public class RecipeGUI {
 
     private static ItemStack createNamed(Item item, String name) {
         ItemStack stack = new ItemStack(item);
-        stack.set(DataComponents.CUSTOM_NAME, Component.literal(name).withStyle(s -> s.withItalic(false)));
+        Compat.setCustomName(stack, Component.literal(name).withStyle(s -> s.withItalic(false)));
         return stack;
     }
 
     private static ItemStack withName(ItemStack stack, String name) {
-        stack.set(DataComponents.CUSTOM_NAME, Component.literal(name).withStyle(s -> s.withItalic(false)));
+        Compat.setCustomName(stack, Component.literal(name).withStyle(s -> s.withItalic(false)));
         return stack;
     }
 }

@@ -4,7 +4,8 @@ This Lifesteal mod is identical by the Lifesteal SMP. In this mod, if you kill a
 **NOTE: [Make sure to first configure the recipes `/lifesteal recipe`,`/lifesteal settings` and `/lifesteal enchantment_cap`. As they are not configured by default.]**
 
 **Supports**
-- 26.1.2 FABRIC
+- Fabric 1.20.x, 1.21.x, and 26.x (every stable release from 1.20 through 26.4.1)
+- Built with Java 17 for 1.20–1.20.4, Java 21 for 1.20.5–1.21.11, and Java 25 for 26.x
 
 **Links**
 - Modrinth - [https://modrinth.com/mod/lifesteal-smp]

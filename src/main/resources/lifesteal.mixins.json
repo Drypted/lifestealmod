@@ -1,7 +1,7 @@
 {
 	"required": true,
 	"package": "com.drypted.lifesteal.mixin",
-	"compatibilityLevel": "JAVA_25",
+	"compatibilityLevel": "${java}",
 	"mixins": [
 		"ItemUseMixin",
 		"BlockPlaceMixin",
@@ -17,7 +17,8 @@
 		"ResultSlotMixin",
 		"TotemDisableMixin",
 		"EnderChestMixin",
-		"CraftingMenuMixin"
+		"CraftingMenuMixin",
+		"StoredUserEntryAccessor"
 	],
 	"injectors": {
 		"defaultRequire": 1

@@ -1,7 +1,7 @@
 package com.drypted.lifesteal.gui;
 
+import com.drypted.lifesteal.compat.Compat;
 import com.drypted.lifesteal.config.LifestealConfig;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
@@ -11,7 +11,6 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.ItemLore;
 
 import java.util.List;
 
@@ -43,9 +42,13 @@ public class LifestealSettingsGUI {
 
     public static void openMainMenu(ServerPlayer player) {
         MainMenuContainer container = new MainMenuContainer();
-        fillGlass(container, Items.STAINED_GLASS_PANE.gray(), " ");
+        fillGlass(container, Compat.grayGlass(), " ");
 
+        //? if >=1.21 {
         container.setItem(10, createIcon(Items.MACE, "§cMace Settings", "Limit mace crafts, enable/disable crafting"));
+        //?} else {
+        /*container.setItem(10, createIcon(Items.IRON_AXE, "§cMace Settings", "Limit mace crafts, enable/disable crafting"));
+        *///?}
         container.setItem(12, createIcon(Items.NETHER_STAR, "§cHeart Settings", "Max hearts, craft limit, revive amount"));
         container.setItem(14, createIcon(Items.BEACON, "§bRevive Beacon Settings", "Enable/disable beacon recipe"));
         container.setItem(16, createIcon(Items.COMPARATOR, "§eMisc Settings", "Totem, end crystals, ender pearls, etc."));
@@ -58,12 +61,12 @@ public class LifestealSettingsGUI {
 
     public static void openMaceSettings(ServerPlayer player) {
         MaceSettingsContainer container = new MaceSettingsContainer();
-        fillGlass(container, Items.STAINED_GLASS_PANE.gray(), " ");
+        fillGlass(container, Compat.grayGlass(), " ");
         container.setItem(10, createToggleItem(LifestealConfig.maceCraftingEnabled, "Enable Mace Crafting", "If disabled, maces cannot be crafted"));
         container.setItem(12, createDisplayItem(Items.PAPER, "§eRemaining Mace Crafts", "§a" + LifestealConfig.maceCraftsRemaining));
-        container.setItem(14, createGlass(Items.STAINED_GLASS_PANE.red(), "§c-1"));
+        container.setItem(14, createGlass(Compat.redGlass(), "§c-1"));
         container.setItem(15, createGlass(Items.REDSTONE_BLOCK, "§c-5"));
-        container.setItem(16, createGlass(Items.STAINED_GLASS_PANE.lime(), "§a+1"));
+        container.setItem(16, createGlass(Compat.limeGlass(), "§a+1"));
         container.setItem(17, createGlass(Items.EMERALD_BLOCK, "§a+5"));
         container.setItem(22, createToggleItem(LifestealConfig.broadcastMaceCraft, "Broadcast Mace Craft", "Announce to all players when mace is crafted"));
         container.setItem(26, createGlass(Items.ARROW, "§eBack"));
@@ -75,9 +78,9 @@ public class LifestealSettingsGUI {
 
     public static void openHeartSettings(ServerPlayer player) {
         HeartSettingsContainer container = new HeartSettingsContainer();
-        fillGlass(container, Items.STAINED_GLASS_PANE.gray(), " ");
+        fillGlass(container, Compat.grayGlass(), " ");
         container.setItem(10, createToggleItem(LifestealConfig.heartRecipeEnabled, "Heart Recipe Enabled", "Allow crafting of heart items"));
-        container.setItem(11, createAdjustableItem("maxHeartsToCraft", "Max hearts to craft", "Players with ≥ this cannot craft hearts", LifestealConfig.maxHeartsToCraft / 2.0));
+        container.setItem(11, createAdjustableItem("maxHeartsToCraft", "Max hearts to craft", "Players with §c≥§r this cannot craft hearts", LifestealConfig.maxHeartsToCraft / 2.0));
         container.setItem(12, createAdjustableItem("maxHearts", "Absolute max hearts", "Hard cap for any player", LifestealConfig.maxHearts / 2.0));
         container.setItem(13, createAdjustableItem("reviveAtHearts", "Revive at hearts", "Hearts given when revived", LifestealConfig.reviveAtHearts / 2.0));
         container.setItem(15, createToggleItem(LifestealConfig.banOnZeroHearts, "Ban on zero hearts", "Player is banned when hearts reach 0"));
@@ -92,7 +95,7 @@ public class LifestealSettingsGUI {
 
     public static void openBeaconSettings(ServerPlayer player) {
         BeaconSettingsContainer container = new BeaconSettingsContainer();
-        fillGlass(container, Items.STAINED_GLASS_PANE.gray(), " ");
+        fillGlass(container, Compat.grayGlass(), " ");
         container.setItem(13, createToggleItem(LifestealConfig.beaconRecipeEnabled, "Beacon Recipe Enabled", "Allow crafting of revive beacons"));
         container.setItem(26, createGlass(Items.ARROW, "§eBack"));
         player.openMenu(new SimpleMenuProvider(
@@ -103,11 +106,11 @@ public class LifestealSettingsGUI {
 
     public static void openMiscSettings(ServerPlayer player) {
         MiscSettingsContainer container = new MiscSettingsContainer();
-        fillGlass(container, Items.STAINED_GLASS_PANE.gray(), " ");
+        fillGlass(container, Compat.grayGlass(), " ");
         container.setItem(10, createToggleItem(LifestealConfig.totemDisabled, "Disable Totem of Undying", "Totems will not revive players"));
         container.setItem(11, createToggleItem(LifestealConfig.endCrystalDamageDisabled, "Disable End Crystal damage", "Crystals deal no damage"));
         container.setItem(12, createToggleItem(LifestealConfig.respawnAnchorNetherOnly, "Respawn Anchor only in Nether", "Cannot be charged in Overworld/End"));
-        container.setItem(13, createToggleItem(LifestealConfig.enderPearlDisabled, "Disable Ender Pearls", "Right‑click does nothing"));
+        container.setItem(13, createToggleItem(LifestealConfig.enderPearlDisabled, "Disable Ender Pearls", "Right-click does nothing"));
         container.setItem(14, createToggleItem(LifestealConfig.dragonEggEnderChestDisabled, "Dragon Egg cannot be put in Ender Chests", "Protects the egg"));
         container.setItem(26, createGlass(Items.ARROW, "§eBack"));
         player.openMenu(new SimpleMenuProvider(
@@ -118,12 +121,12 @@ public class LifestealSettingsGUI {
 
     public static void openDoubleAdjuster(ServerPlayer player, String fieldName, double minValue, double maxValue) {
         DoubleAdjusterContainer container = new DoubleAdjusterContainer(fieldName);
-        fillGlass(container, Items.STAINED_GLASS_PANE.gray(), " ");
+        fillGlass(container, Compat.grayGlass(), " ");
         double current = getCurrentFieldValueStatic(fieldName);
         container.setItem(10, createGlass(Items.REDSTONE_BLOCK, "§c-1 Heart (-2 HP)"));
-        container.setItem(11, createGlass(Items.STAINED_GLASS_PANE.red(), "§e-0.5 Heart (-1 HP)"));
+        container.setItem(11, createGlass(Compat.redGlass(), "§e-0.5 Heart (-1 HP)"));
         container.setItem(13, createGlass(Items.PAPER, "§eCurrent " + fieldName + ": §a" + current + " hearts"));
-        container.setItem(15, createGlass(Items.STAINED_GLASS_PANE.lime(), "§e+0.5 Heart (+1 HP)"));
+        container.setItem(15, createGlass(Compat.limeGlass(), "§e+0.5 Heart (+1 HP)"));
         container.setItem(16, createGlass(Items.EMERALD_BLOCK, "§a+1 Heart (+2 HP)"));
         container.setItem(22, createGlass(Items.ARROW, "§eReturn to Settings"));
         player.openMenu(new SimpleMenuProvider(
@@ -152,33 +155,33 @@ public class LifestealSettingsGUI {
     }
     private static ItemStack createGlass(Item item, String name) {
         ItemStack stack = new ItemStack(item);
-        stack.set(DataComponents.CUSTOM_NAME, Component.literal(name).withStyle(s -> s.withItalic(false)));
+        Compat.setCustomName(stack, Component.literal(name).withStyle(s -> s.withItalic(false)));
         return stack;
     }
     private static ItemStack createIcon(Item item, String name, String lore) {
         ItemStack stack = new ItemStack(item);
-        stack.set(DataComponents.CUSTOM_NAME, Component.literal(name).withStyle(s -> s.withItalic(false)));
-        stack.set(DataComponents.LORE, new ItemLore(List.of(Component.literal("§7" + lore).withStyle(s -> s.withItalic(false)))));
+        Compat.setCustomName(stack, Component.literal(name).withStyle(s -> s.withItalic(false)));
+        Compat.setLore(stack, List.of(Component.literal("§7" + lore).withStyle(s -> s.withItalic(false))));
         return stack;
     }
     private static ItemStack createToggleItem(boolean enabled, String name, String description) {
-        Item icon = enabled ? Items.CONCRETE.lime() : Items.CONCRETE.red();
+        Item icon = enabled ? Compat.limeConcrete() : Compat.redConcrete();
         String status = enabled ? "§aENABLED" : "§cDISABLED";
         ItemStack stack = new ItemStack(icon);
-        stack.set(DataComponents.CUSTOM_NAME, Component.literal("§6" + name + " §7[" + status + "]").withStyle(s -> s.withItalic(false)));
-        stack.set(DataComponents.LORE, new ItemLore(List.of(Component.literal("§7" + description).withStyle(s -> s.withItalic(false)))));
+        Compat.setCustomName(stack, Component.literal("§6" + name + " §7[" + status + "]").withStyle(s -> s.withItalic(false)));
+        Compat.setLore(stack, List.of(Component.literal("§7" + description).withStyle(s -> s.withItalic(false))));
         return stack;
     }
     private static ItemStack createAdjustableItem(String fieldKey, String name, String description, double currentValue) {
         ItemStack stack = new ItemStack(Items.COMPARATOR);
-        stack.set(DataComponents.CUSTOM_NAME, Component.literal("§6" + name + " §7[§e" + currentValue + " hearts§7]").withStyle(s -> s.withItalic(false)));
-        stack.set(DataComponents.LORE, new ItemLore(List.of(Component.literal("§7" + description).withStyle(s -> s.withItalic(false)), Component.literal("§eClick to adjust"))));
+        Compat.setCustomName(stack, Component.literal("§6" + name + " §7[§e" + currentValue + " hearts§7]").withStyle(s -> s.withItalic(false)));
+        Compat.setLore(stack, List.of(Component.literal("§7" + description).withStyle(s -> s.withItalic(false)), Component.literal("§eClick to adjust")));
         return stack;
     }
     private static ItemStack createDisplayItem(Item item, String name, String value) {
         ItemStack stack = new ItemStack(item);
-        stack.set(DataComponents.CUSTOM_NAME, Component.literal(name).withStyle(s -> s.withItalic(false)));
-        stack.set(DataComponents.LORE, new ItemLore(List.of(Component.literal(value).withStyle(s -> s.withItalic(false)))));
+        Compat.setCustomName(stack, Component.literal(name).withStyle(s -> s.withItalic(false)));
+        Compat.setLore(stack, List.of(Component.literal(value).withStyle(s -> s.withItalic(false))));
         return stack;
     }
 }

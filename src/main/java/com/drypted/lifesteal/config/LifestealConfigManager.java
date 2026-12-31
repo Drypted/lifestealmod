@@ -1,7 +1,7 @@
 package com.drypted.lifesteal.config;
 
+import com.drypted.lifesteal.compat.Compat;
 import com.google.gson.*;
-import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -46,6 +46,10 @@ public class LifestealConfigManager {
     // Enchantment caps
     public Map<String, Integer> enchantmentCaps = new HashMap<>();
 
+    // Per-player max health, keyed by player UUID. Stored in the world config so the same
+    // persistence code works on every supported Minecraft version.
+    public Map<String, Double> playerHearts = new HashMap<>();
+
     // ---- These were static; now instance fields ----
     public boolean totemDisabled = false;
     public boolean endCrystalDamageDisabled = false;
@@ -72,6 +76,22 @@ public class LifestealConfigManager {
         return INSTANCE;
     }
 
+    public static double getStoredHealth(java.util.UUID playerId) {
+        LifestealConfigManager instance = getInstance();
+        if (instance.playerHearts == null) {
+            instance.playerHearts = new HashMap<>();
+        }
+        return instance.playerHearts.getOrDefault(playerId.toString(), 20.0);
+    }
+
+    public static void setStoredHealth(java.util.UUID playerId, double maxHealth) {
+        LifestealConfigManager instance = getInstance();
+        if (instance.playerHearts == null) {
+            instance.playerHearts = new HashMap<>();
+        }
+        instance.playerHearts.put(playerId.toString(), maxHealth);
+    }
+
     public static void load(MinecraftServer server) {
         if (INSTANCE == null) {
             INSTANCE = new LifestealConfigManager();
@@ -95,6 +115,9 @@ public class LifestealConfigManager {
         // Post‑load safety: ensure maps and arrays are not null
         if (INSTANCE.enchantmentCaps == null) {
             INSTANCE.enchantmentCaps = new HashMap<>();
+        }
+        if (INSTANCE.playerHearts == null) {
+            INSTANCE.playerHearts = new HashMap<>();
         }
         if (INSTANCE.heartRecipeIds == null) {
             INSTANCE.heartRecipeIds = new String[9];
@@ -184,16 +207,12 @@ public class LifestealConfigManager {
         if (id == null || id.isEmpty()) {
             return ItemStack.EMPTY;
         }
-        Identifier key = Identifier.tryParse(id);
+        Identifier key = Compat.parseId(id);
         if (key == null) {
             return ItemStack.EMPTY;
         }
-        Optional<Holder.Reference<Item>> optionalItem = BuiltInRegistries.ITEM.get(key);
-        if (optionalItem.isEmpty()) {
-            return ItemStack.EMPTY;
-        }
-        Item item = optionalItem.get().value();
-        if (item == Items.AIR) {
+        Item item = Compat.getItem(key);
+        if (item == null || item == Items.AIR) {
             return ItemStack.EMPTY;
         }
         return new ItemStack(item, 1);
